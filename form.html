@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI와 함께 자기평가 설문 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#00703e,#0b2a1a);--deep:light-dark(#004e2a,#06200f);--sheet:light-dark(#ffffff,#111d16);--ink:light-dark(#263029,#e6eee8);--mute:light-dark(#5e6762,#a3b2a8);--pale:light-dark(#f1f6f2,#18291f);--light:light-dark(#d7ebdd,#1f3a2a);--green:light-dark(#00703e,#4cc583);--yel:#fbae40;--org:light-dark(#f26b43,#ff8a63);--ring:light-dark(#eef3ef,#15241b);--line:light-dark(#d5ddd7,#2a3d31);--code:light-dark(#f6f8f6,#0c1610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.7 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto}
+header{position:relative;overflow:hidden;padding:clamp(24px,4vw,44px) max(5vw,16px) clamp(22px,3vw,32px);color:#fff}
+header::before{content:"";position:absolute;width:520px;height:520px;right:-140px;top:-300px;border-radius:50%;border:clamp(40px,6vw,80px) solid rgba(255,255,255,.07);pointer-events:none}
+header .wrap{position:relative;z-index:1}
+.back{color:#fff;font-weight:700;font-size:14px;text-decoration:none;opacity:.9;display:inline-flex;align-items:center;min-height:44px}
+.back:hover{opacity:1;text-decoration:underline}
+.badge{display:inline-block;background:var(--yel);color:#263029;font-weight:700;font-size:14px;padding:4px 14px;border-radius:999px;margin:4px 0 12px}
+h1{font-size:clamp(30px,4.6vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.lede{margin:0;color:rgba(255,255,255,.88);max-width:62ch}
+main{position:relative;overflow:hidden;background:var(--sheet);border-radius:28px;margin:0 max(2.5vw,10px);padding:clamp(24px,3.5vw,44px) max(3vw,16px)}
+main::after{content:"";position:absolute;width:420px;height:420px;right:-170px;top:-210px;border-radius:50%;border:70px solid var(--ring);pointer-events:none}
+main>.wrap{position:relative;z-index:1}
+h2{font-size:clamp(22px,2.8vw,28px);line-height:1.2;letter-spacing:-.02em;margin:40px 0 12px;font-weight:800}
+h2:first-child{margin-top:0}
+h3{font-size:18px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 10px}
+a{color:var(--green)}
+.mute{color:var(--mute)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.flow div{background:var(--pale);border-radius:16px;padding:14px;position:relative}
+.flow b{display:block;color:var(--green);font-size:15px;margin-bottom:2px}
+.flow span{font-size:14px;color:var(--mute);line-height:1.55;display:block}
+.flow div:not(:last-child)::after{content:"→";position:absolute;right:-10px;top:50%;transform:translate(50%,-50%);color:var(--green);font-weight:800;z-index:1}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.facts div{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.facts b{display:block;font-size:15px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
+.steps ul{margin:6px 0 8px;padding-left:20px}
+.steps li li{margin:2px 0}
+.path{display:inline-block;background:var(--pale);border-radius:8px;padding:0 8px;font-weight:700;font-size:15px;white-space:nowrap}
+kbd,code{font-family:ui-monospace,Consolas,"D2Coding",monospace;font-size:.92em;background:var(--pale);border-radius:6px;padding:1px 6px}
+.tip{background:var(--pale);border-left:4px solid var(--yel);border-radius:0 12px 12px 0;padding:10px 14px;font-size:15px;margin:8px 0}
+.warn{border-left-color:var(--org)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.tabs button,.copy{font-family:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 16px;border:1.5px solid var(--green);background:var(--sheet);color:var(--green);border-radius:999px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--green);color:#fff}
+.copy{background:var(--green);color:#fff}
+.tabs button:focus-visible,.copy:focus-visible,.back:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.codebox{margin-top:10px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--code)}
+.codebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.codebar b{font-family:ui-monospace,Consolas,monospace}
+textarea.code{display:block;width:100%;height:340px;border:0;margin:0;padding:12px 14px;background:transparent;color:var(--ink);font:13px/1.55 ui-monospace,Consolas,"D2Coding",monospace;resize:vertical;white-space:pre;overflow:auto;tab-size:2}
+textarea.code:focus{outline:3px solid color-mix(in srgb,var(--green) 45%,transparent);outline-offset:-3px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{background:var(--green);color:#fff;white-space:nowrap}
+.scroll{overflow-x:auto}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks li{background:var(--pale);border-radius:12px;padding:10px 14px 10px 40px;position:relative;font-size:15px}
+.checks li::before{content:"✓";position:absolute;left:14px;top:10px;color:var(--green);font-weight:800}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+details>div{padding:0 0 14px;font-size:15px}
+footer{color:rgba(255,255,255,.8);font-size:13px;padding:22px max(5vw,16px) 30px}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}.flow div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-10px;transform:translate(50%,50%)}.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){main{border-radius:20px}ol.steps>li{grid-template-columns:36px minmax(0,1fr);gap:10px}ol.steps>li::before{width:36px;height:36px;font-size:16px}}
+
+.pb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.pb label{display:block;font-weight:700;font-size:14px;margin:0 0 4px}
+.pb select,.pb input{width:100%;font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--sheet);color:var(--ink)}
+.pb .full{grid-column:1/-1}
+.cmp td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:700px){.pb{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <a class="back" href="index.html#student">← 중학교 생기부 AI 실습실로 돌아가기</a><br>
+  <span class="badge">코딩 없이 · 생성형 AI + 구글 설문</span>
+  <h1>AI와 함께 교과별 자기평가 설문 만들기</h1>
+  <p class="lede">코드를 몰라도 됩니다. AI에게 우리 교과에 맞는 설문 문항을 받고, 그 설문을 만드는 앱스 스크립트 코드까지 받아서, 붙여 넣고 ▶ 실행 한 번으로 설문과 응답 시트를 만듭니다.</p>
+ </div>
+</header>
+<main>
+<div class="wrap">
+
+<div class="flow" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+ <div><b>1단계 · 문항 받기</b><span>프롬프트 ①로 교과별 자기평가 설문 문항표를 받음</span></div>
+ <div><b>2단계 · 코드 받기</b><span>같은 대화에 프롬프트 ②를 보내 설문 만드는 코드를 받음</span></div>
+ <div><b>3단계 · 설문 만들기</b><span>시트에 코드를 붙여 넣고 ▶ 실행, 학생에게 주소 나누기</span></div>
+</div>
+
+<h2>1단계. AI에게 교과별 설문 문항 받기</h2>
+<p>교과와 활동을 고르면 프롬프트가 완성됩니다. 복사해서 학교에서 허용한 AI(Claude, Gemini, ChatGPT 등)에 붙여 넣으세요.</p>
+<div class="pb">
+ <div><label for="fArea">교과·영역</label><select id="fArea"></select></div>
+ <div><label for="fGrade">학년</label><select id="fGrade"><option>1학년</option><option selected>2학년</option><option>3학년</option></select></div>
+ <div class="full"><label for="fAct">활동명</label><input id="fAct" type="text"></div>
+ <div class="full"><label for="fGoal">이 활동에서 보고 싶은 것 (선택)</label><input id="fGoal" type="text" placeholder="예: 오류를 찾아 고친 과정, 모둠에서 맡은 역할"></div>
+</div>
+<div class="codebox">
+ <div class="codebar"><span><b>프롬프트 ① 설문 문항 만들기</b> <span class="mute lines"></span></span><button class="copy" data-for="p1">프롬프트 ① 복사</button></div>
+ <textarea class="code" id="p1" readonly spellcheck="false" aria-label="프롬프트 1" style="white-space:pre-wrap;height:280px"></textarea>
+</div>
+<p class="tip">AI가 준 문항표를 읽어 보고 빼거나 더할 문항이 있으면 그 대화에서 바로 요청함. (예: "3번 문항을 더 쉬운 말로 바꿔 줘", "실험 사진 링크 문항을 추가해 줘") 학생 이름과 실제 학번은 넣지 않음.</p>
+
+<h2>2단계. 그 설문을 만드는 앱스 스크립트 코드 받기</h2>
+<p>문항표가 마음에 들면 <b>같은 대화</b>에 아래 프롬프트를 이어서 보냅니다. AI가 설문을 자동으로 만드는 코드를 줍니다.</p>
+<div class="codebox">
+ <div class="codebar"><span><b>프롬프트 ② 설문 만드는 코드</b> <span class="mute lines"></span></span><button class="copy" data-for="p2">프롬프트 ② 복사</button></div>
+ <textarea class="code" id="p2" readonly spellcheck="false" aria-label="프롬프트 2" style="white-space:pre-wrap;height:260px"></textarea>
+</div>
+
+<h2>3단계. 설문 만들어 보기</h2>
+<ol class="steps">
+ <li><div>
+  <h3>새 구글 시트에서 Apps Script 열기</h3>
+  <p>구글 드라이브에서 <span class="path">새로 만들기 › Google 스프레드시트</span>로 빈 시트를 만들고 (예: <b>2학년 정보 자기평가</b>), 시트 메뉴 <span class="path">확장 프로그램 › Apps Script</span>를 누릅니다.</p>
+ </div></li>
+ <li><div>
+  <h3>AI가 준 코드 붙여 넣기</h3>
+  <p>편집기의 내용을 모두 지우고(<kbd>Ctrl</kbd>+<kbd>A</kbd> 후 <kbd>Delete</kbd>), AI가 준 코드 블록의 복사 버튼을 눌러 붙여 넣은 뒤 저장(<kbd>Ctrl</kbd>+<kbd>S</kbd>)합니다.</p>
+ </div></li>
+ <li><div>
+  <h3>▶ 실행 누르기</h3>
+  <p>편집기 위쪽의 <b>▶ 실행</b>을 누릅니다. 옆의 함수 이름이 <code>createForm</code>인지 확인합니다.</p>
+  <ul>
+   <li>처음 한 번 '승인 필요' 창이 뜹니다. <b>권한 검토 → 내 계정 선택 → 고급 → (프로젝트 이름)(으)로 이동 → 허용</b>을 누릅니다.</li>
+   <li>'확인되지 않은 앱' 경고는 선생님이 직접 붙여 넣은 코드라서 뜨는 것입니다.</li>
+   <li>빨간 오류가 나오면 오류 문장을 그대로 복사해 같은 AI 대화에 "이 오류가 났어. 고친 코드 전체를 다시 줘"라고 보냅니다.</li>
+  </ul>
+ </div></li>
+ <li><div>
+  <h3>설문 확인하고 학생에게 나누기</h3>
+  <p>화면 아래 <b>실행 로그</b>에 학생용 주소와 수정 주소가 나옵니다. 학생용 주소를 열어 직접 한 번 제출해 본 뒤, 클래스룸에 올리거나 크롬 주소창의 <span class="path">공유 › QR 코드 만들기</span>로 띄웁니다.</p>
+ </div></li>
+ <li><div>
+  <h3>응답 확인하기</h3>
+  <p>시트로 돌아가면 <b>설문지 응답 시트1</b> 탭이 생기고, 학생이 제출할 때마다 한 줄씩 쌓입니다. 학번 칸에서 <span class="path">데이터 › 시트 정렬</span>을 하면 학생별로 모아 볼 수 있습니다. 내가 시험으로 제출한 줄은 지웁니다.</p>
+ </div></li>
+</ol>
+
+<details><summary>AI 없이 바로 써 보고 싶다면: 기본 코드</summary><div>
+ <p>여러 교과에 공통으로 쓰는 기본 설문(학번, 이름, 영역, 활동명, 내가 한 일, 어려웠던 점과 해결 방법, 달라진 점)을 만드는 코드입니다. 3단계 2번에서 AI 코드 대신 붙여 넣으면 됩니다. 제목과 영역은 아래 칸에서 바꾸면 코드에 반영됩니다.</p>
+ <div class="pb">
+  <div class="full"><label for="fTitle">설문 제목</label><input id="fTitle" type="text" value="2026 활동 자기평가서"></div>
+  <div class="full"><label for="fAreas">영역 목록 (쉼표로 구분)</label><input id="fAreas" type="text" value="국어, 수학, 사회, 과학, 정보, 영어, 체육, 음악, 미술, 동아리, 진로활동, 자율·자치활동"></div>
+ </div>
+ <div class="codebox">
+  <div class="codebar"><span><b>Code.gs (기본)</b> <span class="mute lines"></span></span><button class="copy" data-for="src-Form">코드 복사</button></div>
+  <textarea class="code" id="src-Form" readonly spellcheck="false" aria-label="기본 설문 코드" style="height:280px">/**
+ * 학생 자기평가 구글 설문 자동 만들기
+ * 1. 아래 두 줄(설문 제목, 영역 목록)만 고칩니다.
+ * 2. 위쪽 ▶ 실행 을 누릅니다. (처음 한 번 권한 승인)
+ * 3. 아래 '실행 로그'에 나온 학생용 주소를 학생에게 나눕니다.
+ * 학생 응답은 이 시트에 새 탭으로 쌓입니다.
+ */
+const 설문제목 = '2026 활동 자기평가서';
+const 영역목록 = ['국어', '수학', '사회', '과학', '정보', '영어', '체육', '음악', '미술', '동아리', '진로활동', '자율·자치활동'];
+
+function createForm() {
+  const form = FormApp.create(설문제목);
+  form.setDescription('오늘 활동을 돌아보는 기록입니다. 느낀 점보다 내가 실제로 한 일을 써 주세요.\n' +
+                      '선생님만 보며, 생활기록부를 쓸 때 참고합니다. 다른 친구의 이름은 쓰지 않습니다.');
+  form.setCollectEmail(false);
+  form.setShowLinkToRespondAgain(true);
+  form.setConfirmationMessage('제출했어요. 다른 활동도 기록하려면 "다른 응답 제출"을 누르세요.');
+
+  form.addTextItem().setTitle('학번').setHelpText('4자리 숫자 (예: 1101)').setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextMatchesPattern('^[0-9]{4}$')
+      .setHelpText('학번은 4자리 숫자로 써 주세요.').build());
+  form.addTextItem().setTitle('이름').setRequired(true);
+  form.addListItem().setTitle('영역').setChoiceValues(영역목록).setRequired(true);
+  form.addTextItem().setTitle('활동명').setHelpText('예: 엔트리 도서 대출 프로그램').setRequired(true);
+  form.addParagraphTextItem().setTitle('내가 한 일').setRequired(true)
+    .setHelpText('나는 ___을(를) 하기 위해 ___ 방법을 사용했다.');
+  form.addParagraphTextItem().setTitle('어려웠던 점과 해결 방법').setRequired(true)
+    .setHelpText('처음에 ___ 문제가 생겨서 ___(으)로 바꿨다.');
+  form.addParagraphTextItem().setTitle('달라진 점').setRequired(true)
+    .setHelpText('전에는 ___라고 생각했는데, 지금은 ___.');
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+
+  Logger.log('학생용 주소: ' + form.getPublishedUrl());
+  Logger.log('설문 수정 주소: ' + form.getEditUrl());
+}
+</textarea>
+ </div>
+</div></details>
+
+<h2>꼭 지킬 것</h2>
+<ul class="checks">
+ <li>응답 시트는 선생님만 볼 수 있게 두고, 학생에게 공유하지 않습니다.</li>
+ <li>AI에게 문항을 받을 때 학생 이름, 학번 같은 개인정보는 넣지 않습니다.</li>
+ <li>모은 기록은 참고 자료입니다. 교사의 관찰과 대조해 교사의 문장으로 씁니다. (모은 자료는 <a href="index.html#draft">실습실 4단계</a>에 붙여 넣어 초안 프롬프트를 만들 수 있음. 이때 이름과 학번은 지움)</li>
+ <li>기록을 마감할 때는 설문 화면의 <span class="path">응답</span> 탭에서 '응답 받기'를 끕니다.</li>
+</ul>
+
+<h2>막힐 때</h2>
+<details><summary>AI가 코드를 여러 조각으로 나눠서 줬어요</summary><div>"코드 전체를 하나의 코드 블록으로 다시 줘"라고 요청합니다. 조각을 이어 붙이다 보면 빠지는 부분이 생기기 쉽습니다.</div></details>
+<details><summary>▶ 실행을 눌렀는데 아무 일도 없어요</summary><div>화면 아래 실행 로그를 확인하세요. '승인 필요' 창이 뒤에 숨어 있을 수 있습니다. 승인 후 ▶ 실행을 한 번 더 누릅니다.</div></details>
+<details><summary>설문 문항을 조금 고치고 싶어요</summary><div>설문이 만들어진 뒤에는 실행 로그의 수정 주소로 들어가 구글 설문 화면에서 직접 고치는 것이 가장 쉽습니다. 코드를 다시 실행하면 설문이 하나 더 생깁니다.</div></details>
+<details><summary>실수로 두 번 실행했어요</summary><div>설문과 응답 탭이 하나씩 더 생깁니다. 내 드라이브에서 필요 없는 설문을 지우고, 시트에서 남는 응답 탭을 지우면 됩니다.</div></details>
+<details><summary>학교 학생만 응답하게 하고 싶어요</summary><div>학교 구글 계정을 쓴다면 설문 화면 <span class="path">설정 › 응답</span>에서 '조직 내 사용자로 제한'을 켭니다.</div></details>
+
+</div>
+</main>
+<footer><div class="wrap">중학교 생기부 AI 실습실 · AI와 함께 자기평가 설문 만들기. 학생 자기평가는 참고 자료이며, 기록은 교사가 관찰과 대조해 직접 고쳐 쓴 뒤 입력합니다.</div></footer>
+<script>
+{
+const $ = s => document.querySelector(s);
+const AREAS = ['국어','수학','사회','역사','도덕','과학','기술·가정','정보','영어','체육','음악','미술','동아리','진로활동','자율·자치활동'];
+const SAMPLE = {'국어':'시 감상문 모둠 토론','수학':'일차함수로 휴대폰 요금제 비교하기','사회':'우리 지역 인구 변화 탐구','역사':'사료로 보는 조선 후기 시장','도덕':'정보 사회의 윤리 토론','과학':'토양 산성도와 식물 생장 탐구','기술·가정':'생활 속 불편을 줄이는 제품 설계','정보':'엔트리 도서 대출 프로그램','영어':'우리 학교 소개 발표','체육':'농구 경기 전략 세우기','음악':'모둠 리듬 합주 만들기','미술':'우리 동네 공공 디자인 제안','동아리':'과학탐구반 화단 토양 탐구','진로활동':'관심 직업 탐색','자율·자치활동':'쉬는 시간 교실 소음 규칙 정하기'};
+const lines = () => document.querySelectorAll('textarea.code').forEach(t => { const l = t.closest('.codebox').querySelector('.lines'); if (l) l.textContent = t.value.split('\n').length + '줄'; });
+$('#fArea').innerHTML = AREAS.map(a => `<option${a==='정보'?' selected':''}>${a}</option>`).join('');
+$('#fAct').value = SAMPLE['정보'];
+const build = () => {
+  const a = $('#fArea').value, g = $('#fGrade').value, act = $('#fAct').value.trim() || '(활동명)', goal = $('#fGoal').value.trim();
+  const rec = ['동아리','진로활동','자율·자치활동'].includes(a) ? '창의적 체험활동 특기사항' : '교과 세부능력 및 특기사항';
+  $('#p1').value = `너는 중학교 ${a} 교사이자 학생 자기평가 설계 전문가다. 아래 활동이 끝난 뒤 학생이 5분 안에 쓰는 구글 설문 자기평가서(자기활동지) 문항을 만들어라. 이 자료는 교사가 학교생활기록부 ${rec}을 쓸 때 참고한다.
+
+[활동]
+- 학년: 중학교 ${g}
+- 교과·영역: ${a}
+- 활동명: ${act}` + (goal ? `
+- 교사가 이 활동에서 보고 싶은 것: ${goal}` : '') + `
+
+[문항 설계 원칙]
+- 느낀 점보다 학생이 실제로 한 일, 어려움과 해결 방법, 달라진 생각이 드러나게 묻는다
+- ${a} 교과의 특성이 드러나는 구체적인 질문을 2개 이상 넣는다 (이 활동에서만 나올 수 있는 장면을 떠올리게)
+- 서술형은 3~4개로 줄이고, 질문마다 문장 틀을 도움말로 준다 (예: 나는 ___을 하기 위해 ___ 방법을 사용했다)
+- "재미있었다", "열심히 했다"로 끝나지 않도록 도움말에 짧은 예시를 1개씩 넣는다
+- 중학생이 바로 이해하는 쉬운 말을 쓴다
+- 맨 앞에 학번(4자리 숫자, 예: 1101), 이름, 활동명을 묻는다
+- 다른 친구의 이름은 쓰지 않도록 안내한다
+- 성적, 등수, 학원, 교외 대회와 수상은 묻지 않는다
+
+[출력]
+1. 설문 제목과 학생에게 보일 설명 (3줄 이내)
+2. 문항표: 번호 / 질문 / 형식(단답, 장문, 객관식, 체크박스, 드롭다운) / 선택지 / 필수 여부 / 도움말(문장 틀과 예시)
+3. 학생이 잘 쓴 응답 예시 1개 (가상)`;
+  $('#p2').value = `좋아. 위 문항표 그대로 구글 설문을 자동으로 만드는 Google Apps Script 코드를 작성해 줘. 나는 코딩을 잘 모르는 교사라서 붙여 넣고 실행만 할 거야.
+
+[조건]
+- 구글 시트의 확장 프로그램 > Apps Script에 붙여 넣어 실행하는 코드
+- 함수는 createForm 하나만 만들고, 문항은 모두 코드 안에 넣어서 내가 고칠 곳이 없게 할 것
+- FormApp.create로 설문을 만들고, 설명과 도움말(문장 틀과 예시)을 문항마다 넣을 것
+- 학번 문항은 FormApp.createTextValidation().requireTextMatchesPattern('^[0-9]{4}$')로 4자리 숫자만 받을 것
+- 이메일 수집은 끄고, 제출 후 '다른 응답 제출' 링크를 보여 줄 것
+- 응답은 지금 이 시트에 쌓이게 할 것: form.setDestination(FormApp.DestinationType.SPREADSHEET, SpreadsheetApp.getActiveSpreadsheet().getId())
+- 실행이 끝나면 Logger.log로 학생용 주소(getPublishedUrl)와 수정 주소(getEditUrl)를 보여 줄 것
+- 코드 전체를 하나의 코드 블록으로 줄 것
+- 코드 아래에 붙여 넣는 곳, 실행 버튼, 권한 승인, 주소 확인 순서를 4단계 이내의 쉬운 말로 설명할 것`;
+  lines();
+};
+$('#fArea').addEventListener('change', () => { $('#fAct').value = SAMPLE[$('#fArea').value] || ''; build(); });
+['#fAct','#fGoal'].forEach(s => $(s).addEventListener('input', build));
+$('#fGrade').addEventListener('change', build);
+build();
+const base = $('#src-Form').value;
+const q = v => "'" + v.replace(/\\/g, '').replace(/'/g, "\\'") + "'";
+const upd = () => {
+  const title = $('#fTitle').value.trim() || '활동 자기평가서';
+  const areas = $('#fAreas').value.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+  $('#src-Form').value = base
+    .replace(/^const 설문제목 = .*$/m, 'const 설문제목 = ' + q(title) + ';')
+    .replace(/^const 영역목록 = .*$/m, 'const 영역목록 = [' + (areas.length ? areas : ['기타']).map(q).join(', ') + '];');
+  lines();
+};
+['#fTitle', '#fAreas'].forEach(s => $(s).addEventListener('input', upd));
+upd();
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+  const t = $('#' + b.dataset.for), old = b.textContent, done = m => { b.textContent = m; setTimeout(() => b.textContent = old, 1600); };
+  const legacy = () => { t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} done(ok ? '복사됨' : '칸을 눌러 Ctrl+A, Ctrl+C'); };
+  try { navigator.clipboard.writeText(t.value).then(() => done('복사됨'), legacy); } catch (e) { legacy(); }
+}));
+}
+</script>
+</body>
+</html>
